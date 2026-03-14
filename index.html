@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Histoire de l'Imprimerie</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f5f0e8;
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #fff;
+    border-bottom: 3px solid #e8e0d0;
+    padding: 28px 40px 22px;
+    text-align: center;
+  }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.6rem, 3.5vw, 2.6rem);
+    color: #1a1a2e;
+    letter-spacing: 1px;
+  }
+
+  .subtitle {
+    font-size: 0.9rem;
+    color: #888;
+    margin-top: 5px;
+    font-weight: 700;
+  }
+
+  .scroll-hint {
+    text-align: center;
+    font-size: 0.78rem;
+    color: #aaa;
+    padding: 8px 0 2px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .click-hint {
+    text-align: center;
+    font-size: 0.78rem;
+    color: #b0a090;
+    padding: 0 0 6px;
+    font-weight: 700;
+  }
+
+  /* ── OUTER SCROLL ── */
+  .outer {
+    overflow-x: auto;
+    padding: 0 40px 50px;
+    scrollbar-width: thin;
+    scrollbar-color: #ccc transparent;
+  }
+  .outer::-webkit-scrollbar { height: 5px; }
+  .outer::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+  .grid {
+    min-width: 2200px;
+    position: relative;
+    padding-top: 16px;
+  }
+
+  /* ── AXIS ── */
+  .axis {
+    position: relative;
+    height: 44px;
+  }
+  .axis-line {
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 2px;
+    background: #d0c8b8;
+  }
+  .tick {
+    position: absolute;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    top: 50%;
+    margin-top: -14px;
+  }
+  .tick-mark { width: 1.5px; height: 10px; background: #bbb; }
+  .tick-lbl {
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.75rem;
+    color: #bbb;
+    white-space: nowrap;
+  }
+
+  /* ── BAND ── */
+  .band {
+    position: relative;
+    padding: 10px 0;
+    border-top: 1px dashed #ddd6c6;
+  }
+  .band:last-child { border-bottom: 1px dashed #ddd6c6; }
+
+  .band-label {
+    position: sticky;
+    left: 0;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    padding: 4px 14px 4px 0;
+    background: #f5f0e8;
+    border-right: 4px solid;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+  }
+  .band-asia   .band-label { color: #c1121f; border-color: #c1121f; }
+  .band-europe .band-label { color: #1d6a8a; border-color: #1d6a8a; }
+  .band-america .band-label{ color: #c47a00; border-color: #c47a00; }
+
+  .track {
+    position: absolute;
+    left: 0; right: 0;
+    height: 3px;
+    border-radius: 2px;
+    top: 75px;
+    z-index: 0;
+  }
+  .band-asia    .track { background: linear-gradient(to right, #e63946 70%, rgba(230,57,70,0.08)); }
+  .band-europe  .track { background: linear-gradient(to right, #1d6a8a 70%, rgba(29,106,138,0.08)); }
+  .band-america .track { background: linear-gradient(to right, #e9a000 70%, rgba(233,160,0,0.08)); }
+
+  .events {
+    position: relative;
+    height: 160px;
+  }
+
+  /* ── EVENT ── */
+  .evt {
+    position: absolute;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 130px;
+    z-index: 10;
+    cursor: pointer;
+  }
+  .evt.above { top: 0; }
+  .evt.below { top: 75px; flex-direction: column-reverse; }
+
+  /* ── CARD ── */
+  .card {
+    width: 130px;
+    border-radius: 12px;
+    padding: 9px 10px 8px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.13);
+    border: 2px solid rgba(255,255,255,0.5);
+    transition: transform 0.18s, box-shadow 0.18s;
+    user-select: none;
+  }
+  .evt:hover .card {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+  }
+
+  /* pulse ring on hover to invite click */
+  .evt:hover .dot::after {
+    content: '';
+    position: absolute;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    animation: ripple 0.8s ease-out forwards;
+    opacity: 0.6;
+  }
+  @keyframes ripple {
+    from { transform: translate(-50%,-50%) scale(0.5); opacity: 0.8; }
+    to   { transform: translate(-50%,-50%) scale(2);   opacity: 0; }
+  }
+
+  .card-year {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.05rem;
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+  .card-place {
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.75;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .stem { width: 2px; height: 14px; flex-shrink: 0; }
+  .dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 3px solid #f5f0e8;
+    flex-shrink: 0;
+    z-index: 5;
+    position: relative;
+    transition: transform 0.18s;
+  }
+  .evt:hover .dot { transform: scale(1.4); }
+
+  /* ── CARD COLOR THEMES ── */
+  .ca1 { background: #e63946; color: #fff; } .ca1 .stem, .ca1 .dot { background: #e63946; }
+  .ca2 { background: #f4845f; color: #fff; } .ca2 .stem, .ca2 .dot { background: #f4845f; }
+  .ca3 { background: #c1121f; color: #fff; } .ca3 .stem, .ca3 .dot { background: #c1121f; }
+  .ca4 { background: #ff6b35; color: #fff; } .ca4 .stem, .ca4 .dot { background: #ff6b35; }
+  .ce1 { background: #2a9d8f; color: #fff; } .ce1 .stem, .ce1 .dot { background: #2a9d8f; }
+  .ce2 { background: #457b9d; color: #fff; } .ce2 .stem, .ce2 .dot { background: #457b9d; }
+  .ce3 { background: #7b5ea7; color: #fff; } .ce3 .stem, .ce3 .dot { background: #7b5ea7; }
+  .ce4 { background: #52b788; color: #fff; } .ce4 .stem, .ce4 .dot { background: #52b788; }
+  .ce5 { background: #1d6a8a; color: #fff; } .ce5 .stem, .ce5 .dot { background: #1d6a8a; }
+  .ce6 { background: #e07a5f; color: #fff; } .ce6 .stem, .ce6 .dot { background: #e07a5f; }
+  .cam1 { background: #e9a000; color: #fff; } .cam1 .stem, .cam1 .dot { background: #e9a000; }
+  .cam2 { background: #c47a00; color: #fff; } .cam2 .stem, .cam2 .dot { background: #c47a00; }
+
+  /* ── MODAL OVERLAY ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 20, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active {
+    display: flex;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: 22px;
+    width: min(460px, 92vw);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+    overflow: hidden;
+    animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+
+  /* coloured top band */
+  .modal-header {
+    padding: 22px 24px 18px;
+    position: relative;
+  }
+
+  .modal-band-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 3px 10px;
+    margin-bottom: 10px;
+    color: #fff;
+  }
+
+  .modal-year {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    color: #fff;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .modal-place {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: rgba(255,255,255,0.82);
+    letter-spacing: 0.5px;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 18px;
+    width: 30px; height: 30px;
+    background: rgba(255,255,255,0.25);
+    border: none;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+    font-family: sans-serif;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.45); }
+
+  .modal-body {
+    padding: 20px 24px 26px;
+  }
+
+  .modal-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.35rem;
+    color: #1a1a2e;
+    margin-bottom: 12px;
+    line-height: 1.25;
+  }
+
+  .modal-desc {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #444;
+    line-height: 1.65;
+  }
+
+  .modal-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 24px 20px;
+    gap: 10px;
+  }
+
+  .modal-nav button {
+    background: #f0ece4;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 18px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.82rem;
+    color: #555;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .modal-nav button:hover { background: #e0dbd0; color: #222; }
+  .modal-nav button:disabled { opacity: 0.3; cursor: default; }
+
+  .modal-counter {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #bbb;
+  }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: #bbb;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📜 Histoire de l'Imprimerie</h1>
+  <p class="subtitle">De l'an 105 à 1887 · Asie · Europe · Amérique</p>
+</header>
+<p class="scroll-hint">← Faites défiler pour parcourir la frise →</p>
+<p class="click-hint">👆 Cliquez sur une carte pour l'agrandir</p>
+
+<div class="outer">
+<div class="grid" id="grid">
+
+  <div class="axis" id="axis"><div class="axis-line"></div></div>
+
+  <!-- ASIE -->
+  <div class="band band-asia">
+    <div class="band-label">🏮 Asie</div>
+    <div class="track"></div>
+    <div class="events">
+
+      <div class="evt above" data-year="105" data-idx="0">
+        <div class="card ca1"><div class="card-year">105</div><div class="card-place">📍 Chine</div><div class="card-title">Invention du papier</div></div>
+        <div class="stem ca1"></div><div class="dot ca1"></div>
+      </div>
+
+      <div class="evt below" data-year="600" data-idx="1">
+        <div class="dot ca2"></div><div class="stem ca2"></div>
+        <div class="card ca2"><div class="card-year">~600</div><div class="card-place">📍 Chine</div><div class="card-title">1ères xylographies</div></div>
+      </div>
+
+      <div class="evt above" data-year="868" data-idx="2">
+        <div class="card ca3"><div class="card-year">868</div><div class="card-place">📍 Dunhuang, Chine</div><div class="card-title">1er livre imprimé</div></div>
+        <div class="stem ca3"></div><div class="dot ca3"></div>
+      </div>
+
+      <div class="evt below" data-year="1040" data-idx="3">
+        <div class="dot ca4"></div><div class="stem ca4"></div>
+        <div class="card ca4"><div class="card-year">~1040</div><div class="card-place">📍 Chine</div><div class="card-title">Caractères mobiles en argile</div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EUROPE -->
+  <div class="band band-europe">
+    <div class="band-label">🏰 Europe</div>
+    <div class="track"></div>
+    <div class="events">
+
+      <div class="evt above" data-year="1400" data-idx="4">
+        <div class="card ce1"><div class="card-year">~1400</div><div class="card-place">📍 Mayence, Allemagne</div><div class="card-title">Naissance de Gutenberg</div></div>
+        <div class="stem ce1"></div><div class="dot ce1"></div>
+      </div>
+
+      <div class="evt below" data-year="1450" data-idx="5">
+        <div class="dot ce2"></div><div class="stem ce2"></div>
+        <div class="card ce2"><div class="card-year">~1450</div><div class="card-place">📍 Mayence, Allemagne</div><div class="card-title">Gutenberg invente la presse</div></div>
+      </div>
+
+      <div class="evt above" data-year="1455" data-idx="6">
+        <div class="card ce4"><div class="card-year">1455</div><div class="card-place">📍 Mayence, Allemagne</div><div class="card-title">Bible de Gutenberg</div></div>
+        <div class="stem ce4"></div><div class="dot ce4"></div>
+      </div>
+
+      <div class="evt below" data-year="1468" data-idx="7">
+        <div class="dot ce2"></div><div class="stem ce2"></div>
+        <div class="card ce2"><div class="card-year">1468</div><div class="card-place">📍 Beromünster, Suisse</div><div class="card-title">1ère presse en Suisse</div></div>
+      </div>
+
+      <div class="evt above" data-year="1470" data-idx="8">
+        <div class="card ce3"><div class="card-year">1470</div><div class="card-place">📍 Paris, France</div><div class="card-title">1ère imprimerie en France</div></div>
+        <div class="stem ce3"></div><div class="dot ce3"></div>
+      </div>
+
+      <div class="evt below" data-year="1478" data-idx="9">
+        <div class="dot ce1"></div><div class="stem ce1"></div>
+        <div class="card ce1"><div class="card-year">1478</div><div class="card-place">📍 Genève, Suisse</div><div class="card-title">1ère presse à Genève</div></div>
+      </div>
+
+      <div class="evt above" data-year="1610" data-idx="10">
+        <div class="card ce6"><div class="card-year">1610</div><div class="card-place">📍 Strasbourg</div><div class="card-title">1er journal du monde</div></div>
+        <div class="stem ce6"></div><div class="dot ce6"></div>
+      </div>
+
+      <div class="evt below" data-year="1631" data-idx="11">
+        <div class="dot ce3"></div><div class="stem ce3"></div>
+        <div class="card ce3"><div class="card-year">1631</div><div class="card-place">📍 Paris, France</div><div class="card-title">La Gazette — 1er journal français</div></div>
+      </div>
+
+      <div class="evt above" data-year="1787" data-idx="12">
+        <div class="card ce5"><div class="card-year">1787</div><div class="card-place">📍 Genève, Suisse</div><div class="card-title">Journal de Genève fondé</div></div>
+        <div class="stem ce5"></div><div class="dot ce5"></div>
+      </div>
+
+      <div class="evt below" data-year="1814" data-idx="13">
+        <div class="dot ce4"></div><div class="stem ce4"></div>
+        <div class="card ce4"><div class="card-year">1814</div><div class="card-place">📍 Londres, Angleterre</div><div class="card-title">Presse à vapeur (The Times)</div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- AMÉRIQUE -->
+  <div class="band band-america">
+    <div class="band-label">🌎 Amérique</div>
+    <div class="track"></div>
+    <div class="events">
+
+      <div class="evt above" data-year="1884" data-idx="14">
+        <div class="card cam1"><div class="card-year">1884</div><div class="card-place">📍 États-Unis</div><div class="card-title">La Linotype (Mergenthaler)</div></div>
+        <div class="stem cam1"></div><div class="dot cam1"></div>
+      </div>
+
+      <div class="evt below" data-year="1887" data-idx="15">
+        <div class="dot cam2"></div><div class="stem cam2"></div>
+        <div class="card cam2"><div class="card-year">1887</div><div class="card-place">📍 Washington, États-Unis</div><div class="card-title">La Monotype (Lanston)</div></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div>
+
+<footer>🖨️ Plus de 1 700 ans d'histoire de l'imprimerie — de la Chine à l'Amérique</footer>
+
+<!-- ══ MODAL ══════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="overlay">
+  <div class="modal" id="modal">
+    <div class="modal-header" id="modal-header">
+      <button class="modal-close" id="modal-close" title="Fermer">✕</button>
+      <div class="modal-band-tag" id="modal-band"></div>
+      <div class="modal-year" id="modal-year"></div>
+      <div class="modal-place" id="modal-place"></div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-desc"  id="modal-desc"></div>
+    </div>
+    <div class="modal-nav">
+      <button id="btn-prev">◀ Précédent</button>
+      <span class="modal-counter" id="modal-counter"></span>
+      <button id="btn-next">Suivant ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA (ordered chronologically, matching data-idx) ─────────────────────────
+const EVENTS = [
+  // idx 0
+  { year:"105 apr. J.-C.", place:"Chine", band:"🏮 Asie", color:"#e63946",
+    title:"Invention du papier",
+    desc:"Cai Lun, un fonctionnaire chinois, fabrique les premières feuilles de papier à partir d'écorce, de chanvre et de chiffons. Avant lui, on écrivait sur de la soie, du bambou ou de la pierre. Cette invention va changer le monde entier !" },
+
+  // idx 1
+  { year:"vers 600", place:"Chine", band:"🏮 Asie", color:"#f4845f",
+    title:"Premières xylographies",
+    desc:"On grave des images et des textes sur des planches de bois (xylon = bois en grec). On encre la planche, puis on appuie du papier dessus pour obtenir une copie. C'est la toute première technique d'impression de l'histoire !" },
+
+  // idx 2
+  { year:"868", place:"Dunhuang, Chine", band:"🏮 Asie", color:"#c1121f",
+    title:"Le plus vieux livre imprimé : le Soutra du Diamant",
+    desc:"Le Soutra du Diamant est le premier livre imprimé connu au monde, réalisé par xylographie. Il contient des enseignements bouddhistes. Il est aujourd'hui conservé au British Museum de Londres." },
+
+  // idx 3
+  { year:"vers 1040", place:"Chine", band:"🏮 Asie", color:"#ff6b35",
+    title:"Caractères mobiles en argile (Bi Sheng)",
+    desc:"Bi Sheng invente les caractères mobiles : chaque lettre ou symbole est un petit bloc en argile cuite qu'on assemble pour former des mots, puis des textes. On peut ensuite les démolter et les réutiliser. C'est l'ancêtre direct de la presse de Gutenberg !" },
+
+  // idx 4
+  { year:"vers 1400", place:"Mayence, Allemagne", band:"🏰 Europe", color:"#2a9d8f",
+    title:"Naissance de Johannes Gutenberg",
+    desc:"Johannes Gutenberg naît à Mayence, en Allemagne. De formation orfèvre, il travaille les métaux avec précision. C'est cette expertise qui lui donnera l'idée de fabriquer des caractères mobiles en métal fondu — bien plus résistants que l'argile ou le bois." },
+
+  // idx 5
+  { year:"vers 1450", place:"Mayence, Allemagne", band:"🏰 Europe", color:"#457b9d",
+    title:"Gutenberg invente la presse à imprimer",
+    desc:"Gutenberg combine une presse à vis (comme celles utilisées pour le vin ou l'huile) avec des caractères mobiles en métal et une encre grasse spéciale. Pour la première fois en Europe, on peut imprimer des textes rapidement, en grande quantité et de façon identique." },
+
+  // idx 6
+  { year:"1455", place:"Mayence, Allemagne", band:"🏰 Europe", color:"#52b788",
+    title:"La Bible de Gutenberg",
+    desc:"Gutenberg imprime la première Bible en Europe avec sa presse. Environ 180 exemplaires sont produits — un chiffre énorme pour l'époque. C'est le premier livre imprimé à grande échelle en Occident. Une révolution : avant, chaque livre devait être copié à la main par des moines." },
+
+  // idx 7
+  { year:"1468", place:"Beromünster, canton de Lucerne, Suisse", band:"🏰 Europe", color:"#457b9d",
+    title:"Première presse en Suisse",
+    desc:"Le Mammotrectus, un guide religieux, est imprimé à Beromünster dans le canton de Lucerne. C'est le tout premier livre imprimé sur le territoire suisse. La technologie de Gutenberg se répand rapidement dans toute l'Europe !" },
+
+  // idx 8
+  { year:"1470", place:"Paris, France", band:"🏰 Europe", color:"#7b5ea7",
+    title:"Première imprimerie en France",
+    desc:"La Sorbonne, la grande université de Paris, accueille la première imprimerie de France. Les premiers livres imprimés en français apparaissent à Paris, installés par des imprimeurs venus d'Allemagne. Le savoir devient accessible à davantage de personnes." },
+
+  // idx 9
+  { year:"1478", place:"Genève, Suisse", band:"🏰 Europe", color:"#2a9d8f",
+    title:"Première presse à Genève",
+    desc:"Adam Steinschaber installe la première presse à Genève. La ville deviendra au XVIe siècle un grand centre de l'imprimerie protestante, notamment grâce à Jean Calvin qui utilisera l'imprimerie pour diffuser ses idées religieuses dans toute l'Europe." },
+
+  // idx 10
+  { year:"1610", place:"Strasbourg (Saint-Empire romain germanique)", band:"🏰 Europe", color:"#e07a5f",
+    title:"Relation — le 1er journal du monde",
+    desc:"La Relation aller Fürnemmen und gedenckwürdigen Historien de Johann Carolus est considérée comme le premier journal imprimé au monde. Elle paraît à Strasbourg, qui faisait alors partie du Saint-Empire romain germanique. C'est la naissance du journalisme moderne !" },
+
+  // idx 11
+  { year:"1631", place:"Paris, France", band:"🏰 Europe", color:"#7b5ea7",
+    title:"La Gazette — premier journal français",
+    desc:"Théophraste Renaudot fonde La Gazette, premier journal régulier de France. Il paraît chaque semaine et rapporte les nouvelles du roi, de la cour et de l'Europe. Le roi Louis XIII et le Cardinal de Richelieu y contribuent parfois eux-mêmes !" },
+
+  // idx 12
+  { year:"1787", place:"Genève, Suisse", band:"🏰 Europe", color:"#1d6a8a",
+    title:"Le Journal de Genève",
+    desc:"Fondé en 1787, le Journal de Genève devient l'un des journaux suisses les plus importants et les plus respectés. Il paraîtra pendant plus de 200 ans, jusqu'en 1998, date à laquelle il fusionnera avec Le Nouveau Quotidien pour former Le Temps." },
+
+  // idx 13
+  { year:"1814", place:"Londres, Angleterre", band:"🏰 Europe", color:"#52b788",
+    title:"La presse à vapeur",
+    desc:"Friedrich König invente la presse mécanique à vapeur pour le journal The Times de Londres. Elle imprime 1 100 feuilles par heure — dix fois plus vite qu'une presse manuelle ! La presse de masse est née. Les journaux deviennent accessibles à tous." },
+
+  // idx 14
+  { year:"1884", place:"États-Unis", band:"🌎 Amérique", color:"#e9a000",
+    title:"La Linotype",
+    desc:"Ottmar Mergenthaler invente la Linotype : une machine qui compose une ligne entière de texte en métal fondu d'un seul coup grâce à un clavier. Elle remplace le travail manuel de dizaines de compositeurs. Elle révolutionne les journaux du monde entier pendant près d'un siècle." },
+
+  // idx 15
+  { year:"1887", place:"Washington D.C., États-Unis", band:"🌎 Amérique", color:"#c47a00",
+    title:"La Monotype",
+    desc:"Tolbert Lanston invente la Monotype, qui compose le texte lettre par lettre de façon automatique grâce à un système de cartes perforées. Plus précise que la Linotype pour les textes complexes, cette machine sera utilisée pendant tout le XXe siècle dans les imprimeries du monde entier." },
+];
+
+// ── AXIS & POSITIONING ───────────────────────────────────────────────────────
+const START = 0, END = 1920, W = 2200, PAD = 60;
+const USABLE = W - PAD * 2;
+function xOf(year) { return PAD + ((year - START) / (END - START)) * USABLE; }
+
+const axis = document.getElementById('axis');
+[200,400,600,800,1000,1200,1400,1500,1600,1700,1800,1900].forEach(y => {
+  const t = document.createElement('div');
+  t.className = 'tick';
+  t.style.left = xOf(y) + 'px';
+  t.innerHTML = `<div class="tick-mark"></div><div class="tick-lbl">${y}</div>`;
+  axis.appendChild(t);
+});
+
+document.querySelectorAll('.evt').forEach(el => {
+  el.style.left = xOf(parseInt(el.dataset.year)) + 'px';
+});
+document.getElementById('grid').style.minWidth = W + 'px';
+
+// ── MODAL LOGIC ──────────────────────────────────────────────────────────────
+const overlay    = document.getElementById('overlay');
+const modalHeader= document.getElementById('modal-header');
+const modalBand  = document.getElementById('modal-band');
+const modalYear  = document.getElementById('modal-year');
+const modalPlace = document.getElementById('modal-place');
+const modalTitle = document.getElementById('modal-title');
+const modalDesc  = document.getElementById('modal-desc');
+const modalCounter=document.getElementById('modal-counter');
+const btnPrev    = document.getElementById('btn-prev');
+const btnNext    = document.getElementById('btn-next');
+
+let currentIdx = 0;
+
+function openModal(idx) {
+  currentIdx = idx;
+  renderModal();
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function renderModal() {
+  const ev = EVENTS[currentIdx];
+  modalHeader.style.background = `linear-gradient(135deg, ${ev.color}, ${darken(ev.color)})`;
+  modalBand.textContent  = ev.band;
+  modalYear.textContent  = ev.year;
+  modalPlace.textContent = '📍 ' + ev.place;
+  modalTitle.textContent = ev.title;
+  modalDesc.textContent  = ev.desc;
+  modalCounter.textContent = `${currentIdx + 1} / ${EVENTS.length}`;
+  btnPrev.disabled = currentIdx === 0;
+  btnNext.disabled = currentIdx === EVENTS.length - 1;
+}
+
+function darken(hex) {
+  hex = hex.replace('#','');
+  let r=parseInt(hex.slice(0,2),16), g=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
+  r=Math.round(r*0.65); g=Math.round(g*0.65); b=Math.round(b*0.65);
+  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+}
+
+function closeModal() {
+  overlay.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Attach click to all events
+document.querySelectorAll('.evt').forEach(el => {
+  el.addEventListener('click', () => openModal(parseInt(el.dataset.idx)));
+});
+
+document.getElementById('modal-close').addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+btnPrev.addEventListener('click', () => { if (currentIdx > 0) { currentIdx--; renderModal(); }});
+btnNext.addEventListener('click', () => { if (currentIdx < EVENTS.length-1) { currentIdx++; renderModal(); }});
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (!overlay.classList.contains('active')) return;
+  if (e.key === 'Escape')      closeModal();
+  if (e.key === 'ArrowLeft')   { if (currentIdx > 0) { currentIdx--; renderModal(); }}
+  if (e.key === 'ArrowRight')  { if (currentIdx < EVENTS.length-1) { currentIdx++; renderModal(); }}
+});
+</script>
+</body>
+</html>
